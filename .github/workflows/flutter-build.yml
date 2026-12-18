@@ -1,4 +1,4 @@
-name: Build Windows Client
+name: Solo Windows x64
 
 on:
   workflow_dispatch:
@@ -64,10 +64,13 @@ jobs:
           $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
 
       - name: Build RustDesk Windows portable folder
-        shell: pwsh
+        shell: cmd
         run: |
-          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
-          Move-Item -Path .\flutter\build\windows\x64\runner\Release -Destination .\rustdesk -Force
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          set "PATH=C:\flutter\bin;%PATH%"
+          python3 .\build.py --portable --flutter --skip-portable-pack
+          if not exist .\rustdesk mkdir .\rustdesk
+          xcopy /E /I /Y ".\flutter\build\windows\x64\runner\Release" ".\rustdesk"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
