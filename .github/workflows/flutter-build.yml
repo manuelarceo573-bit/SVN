@@ -1,4 +1,4 @@
-name: Solo Windows x64
+name: SVNET Windows x64
 
 on:
   workflow_dispatch:
@@ -8,9 +8,19 @@ env:
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  SVNET_APP_NAME: "SVNET"
+  SVNET_SUBTITLE: "SERVICIOS DE SOPORTE VIRTUAL"
+  SVNET_API_BASE: "https://svnet.com.mx/remotedesktop/"
+  SVNET_EXIT_MESSAGE: "SERVICIO BRINDADO POR SVNET SERVICIOS TÉCNOLOGICOS"
 
 jobs:
+  generate_bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: true
+
   windows-x64:
+    needs: generate_bridge
     runs-on: windows-2022
     steps:
       - name: Checkout source code
@@ -18,6 +28,38 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+
+      - name: Download bridge artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: bridge-artifact
+          path: .\bridge_tmp
+
+      - name: Place bridge files into workspace
+        shell: pwsh
+        run: |
+          $tmp = ".\bridge_tmp"
+          if (-not (Test-Path $tmp)) {
+            throw "No se descargó bridge-artifact en $tmp"
+          }
+          $candidates = @(
+            @{ src = "src\bridge_generated.rs"; dst = "src\bridge_generated.rs" },
+            @{ src = "src\bridge_generated.io.rs"; dst = "src\bridge_generated.io.rs" },
+            @{ src = "flutter\lib\generated_bridge.dart"; dst = "flutter\lib\generated_bridge.dart" },
+            @{ src = "flutter\lib\generated_bridge.freezed.dart"; dst = "flutter\lib\generated_bridge.freezed.dart" }
+          )
+          foreach ($item in $candidates) {
+            $found = Get-ChildItem -Path $tmp -Recurse -Filter (Split-Path -Leaf $item.src) -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) {
+              $dstDir = Split-Path -Parent $item.dst
+              if ($dstDir) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+              Copy-Item -Path $found.FullName -Destination $item.dst -Force
+            }
+          }
+          if (-not (Test-Path "src\bridge_generated.rs")) {
+            Get-ChildItem -Path $tmp -Recurse | Select-Object -ExpandProperty FullName
+            throw "No se encontró bridge_generated.rs dentro de bridge-artifact"
+          }
 
       - name: Setup MSVC x64 environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -56,12 +98,30 @@ jobs:
           targets: x86_64-pc-windows-msvc
           components: "rustfmt"
 
+      - name: Cache Cargo & Rust target
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\Users\runneradmin\.cargo\registry\index
+            C:\Users\runneradmin\.cargo\registry\cache
+            C:\Users\runneradmin\.cargo\git\db
+            target
+          key: cargo-win-x64-${{ env.SCITER_RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-win-x64-${{ env.SCITER_RUST_VERSION }}-
+
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
           vcpkgDirectory: C:\vcpkg
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: true
+
+      - name: Cache vcpkg installed
+        uses: actions/cache@v4
+        with:
+          path: C:\vcpkg\installed
+          key: vcpkg-win-x64-${{ env.VCPKG_COMMIT_ID }}
 
       - name: Install vcpkg dependencies
         shell: bash
@@ -78,11 +138,23 @@ jobs:
           if (-not (Test-Path $releaseDir)) {
             throw "No se encontró la carpeta de compilación en $releaseDir"
           }
-          New-Item -ItemType Directory -Path ".\rustdesk" -Force | Out-Null
-          Copy-Item -Path "$releaseDir\*" -Destination ".\rustdesk" -Recurse -Force
+          New-Item -ItemType Directory -Path ".\svnet_build" -Force | Out-Null
+          Copy-Item -Path "$releaseDir\*" -Destination ".\svnet_build" -Recurse -Force
+          @{
+            app_name = $env:SVNET_APP_NAME
+            subtitle = $env:SVNET_SUBTITLE
+            api_base = $env:SVNET_API_BASE
+            endpoints = @{
+              validar = "$($env:SVNET_API_BASE)validar.php"
+              sesion_inicio = "$($env:SVNET_API_BASE)sesion_inicio.php"
+              sesion_fin = "$($env:SVNET_API_BASE)sesion_fin.php"
+              password_sync = "$($env:SVNET_API_BASE)password_sync.php"
+            }
+            exit_message = $env:SVNET_EXIT_MESSAGE
+          } | ConvertTo-Json -Depth 4 | Set-Content -Path ".\svnet_build\svnet_config.json" -Encoding UTF8
 
-      - name: Upload Windows artifact
+      - name: Upload SVNET Windows artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: rustdesk-windows-x64
-          path: rustdesk
+          name: svnet-windows-x64
+          path: svnet_build
