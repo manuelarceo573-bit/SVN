@@ -2031,7 +2031,7 @@ Future<Offset?> _adjustRestoreMainWindowOffset(
 Future<bool> restoreWindowPosition(WindowType type,
     {int? windowId, String? peerId, int? display}) async {
   if (bind
-      .mainGetEnv(key: "DISABLE_RUSTDESK_RESTORE_WINDOW_POSITION")
+      .mainGetEnv(key: "DISABLE_SVNET_RESTORE_WINDOW_POSITION")
       .isNotEmpty) {
     return false;
   }
@@ -2067,13 +2067,11 @@ Future<bool> restoreWindowPosition(WindowType type,
           await windowManager.center();
         }
         // For MacOS, the window is already centered by default.
-        // See https://github.com/rustdesk/rustdesk/blob/9b9276e7524523d7f667fefcd0694d981443df0e/flutter/macos/Runner/Base.lproj/MainMenu.xib#L333
         // If `<windowPositionMask>` in `<window>` is not set, the window will be centered.
         break;
       default:
         // No need to change the position of a sub window if no position is saved,
         // since the default position is already centered.
-        // https://github.com/rustdesk/rustdesk/blob/317639169359936f7f9f85ef445ec9774218772d/flutter/lib/utils/multi_window_manager.dart#L163
         break;
     }
     return true;
@@ -2133,7 +2131,6 @@ Future<bool> restoreWindowPosition(WindowType type,
             // E.g. There are two monitors, the left one is 100% DPI and the right one is 175% DPI.
             // The window belongs to the left monitor, but if it is moved a little to the right, it will belong to the right monitor.
             // After restoring, the size will be incorrect.
-            // See known issue in https://github.com/rustdesk/rustdesk/pull/9840
             await windowManager.setSize(size,
                 ignoreDevicePixelRatio: _ignoreDevicePixelRatio);
           }
@@ -2166,7 +2163,7 @@ Future<bool> restoreWindowPosition(WindowType type,
         if (!isMacOS) {
           await restoreFrame();
         }
-        // An duration is needed to avoid the window being restored after fullscreen.
+        // A duration is needed to avoid the window being restored after fullscreen.
         Future.delayed(Duration(milliseconds: 300), () async {
           if (kWindowId == windowId) {
             stateGlobal.setFullscreen(true);
@@ -2178,7 +2175,7 @@ Future<bool> restoreWindowPosition(WindowType type,
         });
       } else if (lpos.isMaximized == true) {
         await restoreFrame();
-        // An duration is needed to avoid the window being restored after maximized.
+        // A duration is needed to avoid the window being restored after maximized.
         Future.delayed(Duration(milliseconds: 300), () async {
           await wc.maximize();
         });
@@ -2265,7 +2262,7 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
   List<String>? args;
   if (cmdArgs != null && cmdArgs.isNotEmpty) {
     args = cmdArgs;
-    // rustdesk <uri link>
+    // svnet <uri link>
     if (args[0].startsWith(bind.mainUriPrefixSync())) {
       final uri = Uri.tryParse(args[0]);
       if (uri != null) {
@@ -2891,26 +2888,17 @@ Future<void> onActiveWindowChanged() async {
     } catch (err) {
       debugPrintStack(label: "$err");
     } finally {
-      debugPrint("Start closing RustDesk...");
+      debugPrint("Closing $kSvnetAppName...");
       await windowManager.setPreventClose(false);
       await windowManager.close();
       if (isMacOS) {
         // If we call without delay, `flutter/macos/Runner/MainFlutterWindow.swift` can handle the "terminate" event.
         // But the app will not close.
         //
-        // No idea why we need to delay here, `terminate()` itself is also an async function.
-        //
         // A quick workaround, use `Timer.periodic` to avoid the app not closing.
         // Because `await windowManager.close()` and `RdPlatformChannel.instance.terminate()`
         // may not work since `Flutter 3.24.4`, see the following logs.
         // A delay will allow the app to close.
-        //
-        //```
-        // embedder.cc (2725): 'FlutterPlatformMessageCreateResponseHandle' returned 'kInvalidArguments'. Engine handle was invalid.
-        // 2024-11-11 11:41:11.546 RustDesk[90272:2567686] Failed to create a FlutterPlatformMessageResponseHandle (2)
-        // embedder.cc (2672): 'FlutterEngineSendPlatformMessage' returned 'kInvalidArguments'. Invalid engine handle.
-        // 2024-11-11 11:41:11.565 RustDesk[90272:2567686] Failed to send message to Flutter engine on channel 'flutter/lifecycle' (2).
-        // ```
         periodic_immediate(
             Duration(milliseconds: 30), RdPlatformChannel.instance.terminate);
       }
@@ -2996,7 +2984,7 @@ class ServerConfig {
     this.key = key?.trim() ?? '';
   }
 
-  /// decode from shared string (from user shared or rustdesk-server generated)
+  /// decode from shared string (from user shared or server generated)
   /// also see [encode]
   /// throw when decoding failure
   ServerConfig.decode(String msg) {
@@ -3085,18 +3073,18 @@ int versionCmp(String v1, String v2) {
 }
 
 String getWindowName({WindowType? overrideType}) {
-  final name = bind.mainGetAppNameSync();
+  final name = kSvnetAppName;
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;
     case WindowType.FileTransfer:
-      return "File Transfer - $name";
+      return "Transferencia de Archivos - $name";
     case WindowType.ViewCamera:
-      return "View Camera - $name";
+      return "Camara - $name";
     case WindowType.PortForward:
-      return "Port Forward - $name";
+      return "Tunel - $name";
     case WindowType.RemoteDesktop:
-      return "Remote Desktop - $name";
+      return "Escritorio Remoto - $name";
     default:
       break;
   }
@@ -3124,7 +3112,7 @@ Future<void> updateSystemWindowTheme() async {
 ///
 /// Note: not found a general solution for rust based AVFoundation bingding.
 /// [AVFoundation] crate has compile error.
-const kMacOSPermChannel = MethodChannel("org.rustdesk.rustdesk/host");
+const kMacOSPermChannel = MethodChannel("org.svnet.desktop/host");
 
 enum PermissionAuthorizeType {
   undetermined,
