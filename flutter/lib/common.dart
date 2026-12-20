@@ -2020,6 +2020,28 @@ Future<Offset?> _adjustRestoreMainWindowOffset(
       top < frameTop) {
     return null;
   } else {
+     return Offset(left, top);
+    }
+  }
+
+  double frameLeft = 0.0;
+  double frameTop = 0.0;
+  double frameRight = ((isDesktop || isWebDesktop)
+          ? kDesktopMaxDisplaySize
+          : kMobileMaxDisplaySize)
+      .toDouble();
+  double frameBottom = ((isDesktop || isWebDesktop)
+          ? kDesktopMaxDisplaySize
+          : kMobileMaxDisplaySize)
+      .toDouble();
+
+  final minWidth = 10.0;
+  if ((left + minWidth) > frameRight ||
+      (top + minWidth) > frameBottom ||
+      (left + width - minWidth) < frameLeft ||
+      top < frameTop) {
+    return null;
+  } else {
     return Offset(left, top);
   }
 }
@@ -2433,7 +2455,7 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
               'Y';
       if (!allowDeepLinkServerSettings) {
         debugPrint(
-            "Ignore rustdesk://config because $kOptionAllowDeepLinkServerSettings is not enabled.");
+            "Ignore svnet://config because $kOptionAllowDeepLinkServerSettings is not enabled.");
         // Keep the user-facing error generic; detailed rejection reason is in debug logs.
         // Delay toast to avoid missing overlay during cold-start deeplink handling.
         Timer(Duration(seconds: 1), () {
@@ -2454,7 +2476,7 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
           bind.mainGetBuildinOption(key: kOptionAllowDeepLinkPassword) == 'Y';
       if (!allowDeepLinkPassword) {
         debugPrint(
-            "Ignore rustdesk://password because $kOptionAllowDeepLinkPassword is not enabled.");
+            "Ignore svnet://password because $kOptionAllowDeepLinkPassword is not enabled.");
         // Keep the user-facing error generic; detailed rejection reason is in debug logs.
         // Delay toast to avoid missing overlay during cold-start deeplink handling.
         Timer(Duration(seconds: 1), () {
@@ -2479,9 +2501,9 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
   } else if (uri.authority.length > 2 &&
       (uri.path.length <= 1 ||
           (uri.path == '/r' || uri.path.startsWith('/r@')))) {
-    // rustdesk://<connect-id>
-    // rustdesk://<connect-id>/r
-    // rustdesk://<connect-id>/r@<server>
+    // svnet://<connect-id>
+    // svnet://<connect-id>/r
+    // svnet://<connect-id>/r@<server>
     command = '--connect';
     id = uri.authority;
     if (uri.path.length > 1) {
@@ -2753,6 +2775,18 @@ connect(BuildContext context, String id,
           context,
           MaterialPageRoute(
             builder: (BuildContext context) => RemotePage(
+                id: id,
+                loginMethod: loginMethod,
+                password: password,
+                isSharedPassword: isSharedPassword,
+                forceRelay: forceRelay),
+          ),
+        );
+      }
+    }
+  }
+}
+
                 id: id,
                 loginMethod: loginMethod,
                 password: password,
@@ -3790,7 +3824,7 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
+        launchUrl(Uri.parse('https://svnet.com.mx'));
       },
       child: Opacity(
           opacity: 0.5,
@@ -3964,7 +3998,7 @@ Widget buildVirtualWindowFrame(BuildContext context, Widget child) {
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
               offset: Offset(
-                  0.0,
+                                 0.0,
                   stateGlobal.isFocused.isTrue
                       ? kFrameBoxShadowOffsetFocused
                       : kFrameBoxShadowOffsetUnfocused),
@@ -4248,7 +4282,8 @@ List<String> getPrinterNames() {
 String _appName = '';
 String get appName {
   if (_appName.isEmpty) {
-    _appName = bind.mainGetAppNameSync();
+    final nativeName = bind.mainGetAppNameSync().trim();
+    _appName = nativeName.isNotEmpty ? nativeName : kSvnetAppName;
   }
   return _appName;
 }
