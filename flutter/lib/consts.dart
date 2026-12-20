@@ -6,6 +6,18 @@ import 'package:get/get.dart';
 
 export 'common/widgets/keyboard_shortcuts/shortcut_constants.dart';
 
+// Identidad y endpoints de SVNET DESKTOP
+const String kSvnetAppName = 'SVNET DESKTOP';
+const String kSvnetSubtitle = 'SERVICIOS DE SOPORTE VIRTUAL';
+const String kSvnetApiBase = 'https://svnet.com.mx/remotedesktop/';
+const String kSvnetValidateUrl = '${kSvnetApiBase}validar.php';
+const String kSvnetSessionEventUrl = '${kSvnetApiBase}sesion_evento.php';
+const String kSvnetPasswordSyncUrl = '${kSvnetApiBase}password_sync.php';
+const String kSvnetExitMessage =
+    'SERVICIO BRINDADO POR SVNET SERVICIOS TÉCNOLOGICOS';
+const String kSvnetCopyright =
+    '© Jose Manuel Arceo Lara (JMARCEO) · SVNET SERVICIOS TÉCNOLOGICOS';
+
 const int kMaxVirtualDisplayCount = 4;
 const int kAllVirtualDisplay = -1;
 
@@ -23,7 +35,7 @@ const String kPlatformAdditionsIsWayland = "is_wayland";
 const String kPlatformAdditionsIsInstalled = "is_installed";
 const String kPlatformAdditionsIddImpl = "idd_impl";
 const String kPlatformAdditionsRustDeskVirtualDisplays =
-    "rustdesk_virtual_displays";
+    "svnet_virtual_displays";
 const String kPlatformAdditionsAmyuniVirtualDisplays =
     "amyuni_virtual_displays";
 const String kPlatformAdditionsHasFileClipboard = "has_file_clipboard";
@@ -285,10 +297,10 @@ const String kKeyUseAllMyDisplaysForTheRemoteSession =
 const String kKeyShowMonitorsToolbar = 'show_monitors_toolbar';
 const String kKeyReverseMouseWheel = "reverse_mouse_wheel";
 
-const String kMsgboxTextWaitingForImage = 'Connected, waiting for image...';
+const String kMsgboxTextWaitingForImage = 'Conectado, esperando imagen...';
 
-// the executable name of the portable version
-const String kEnvPortableExecutable = "RUSTDESK_APPNAME";
+// Nombre de variable de entorno del ejecutable portátil
+const String kEnvPortableExecutable = "SVNET_APPNAME";
 
 const Color kColorWarn = Color.fromARGB(255, 245, 133, 59);
 const Color kColorCanvas = Colors.black;
@@ -321,30 +333,9 @@ const int kDefaultTrackpadSpeed = 100;
 const int kMaxTrackpadSpeed = 1000;
 
 // relative mouse mode
-/// Throttle duration (in milliseconds) for updating pointer lock center during
-/// window move/resize events. Lower values provide more responsive updates but
-/// may cause performance issues during rapid window operations.
 const int kDefaultPointerLockCenterThrottleMs = 100;
-
-/// Minimum server version required for relative mouse mode (MOUSE_TYPE_MOVE_RELATIVE).
-/// Servers older than this version will ignore relative mouse events.
-///
-/// IMPORTANT: This value must be kept in sync with the Rust constant
-/// `MIN_VERSION_RELATIVE_MOUSE_MODE` in `src/common.rs`.
 const String kMinVersionForRelativeMouseMode = '1.4.5';
-
-/// Maximum delta value for relative mouse movement.
-/// Large values could cause issues with i32 overflow on server side,
-/// and no reasonable mouse movement should exceed this bound.
-///
-/// IMPORTANT: This value must be kept in sync with the Rust constant
-/// `MAX_RELATIVE_MOUSE_DELTA` in `src/server/input_service.rs`.
 const int kMaxRelativeMouseDelta = 10000;
-
-/// Debounce duration (in milliseconds) for relative mouse mode toggle.
-/// This prevents double-toggle from race condition between Rust rdev grab loop
-/// and Flutter keyboard handling. Value should be small enough to allow
-/// intentional quick toggles but large enough to prevent accidental double-triggers.
 const int kRelativeMouseModeToggleDebounceMs = 150;
 
 // incomming (should be incoming) is kept, because change it will break the previous setting.
@@ -370,7 +361,7 @@ EdgeInsets get kDragToResizeAreaPadding => !kUseCompatibleUiMode && isLinux
         ? EdgeInsets.zero
         : EdgeInsets.all(kDragToResizeAreaPaddingSize)
     : EdgeInsets.zero;
-// https://en.wikipedia.org/wiki/Non-breaking_space
+
 const int $nbsp = 0x00A0;
 
 extension StringExtension on String {
@@ -379,17 +370,13 @@ extension StringExtension on String {
 
 const Size kConnectionManagerWindowSizeClosedChat = Size(300, 490);
 const Size kConnectionManagerWindowSizeOpenChat = Size(700, 490);
-// Tabbar transition duration, now we remove the duration
 const Duration kTabTransitionDuration = Duration.zero;
 const double kEmptyMarginTop = 50;
 const double kDesktopIconButtonSplashRadius = 20;
-
-/// [kMinCursorSize] indicates min cursor (w, h)
 const int kMinCursorSize = 12;
 
 const kFullScreenEdgeSize = 0.0;
 const kMaximizeEdgeSize = 0.0;
-// Do not use kWindowResizeEdgeSize directly. Use `windowResizeEdgeSize` in `common.dart` instead.
 const kWindowResizeEdgeSize = 5.0;
 final kWindowBorderWidth = isWindows ? 0.0 : 1.0;
 const kDesktopMenuPadding = EdgeInsets.only(left: 12.0, right: 3.0);
@@ -401,52 +388,27 @@ const kFrameBoxShadowOffsetUnfocused = 2.0;
 
 const kInvalidValueStr = 'InvalidValueStr';
 
-// Config key shared by flutter and other ui.
 const kCommConfKeyTheme = 'theme';
 const kCommConfKeyLang = 'lang';
 
 const kMobilePageConstraints = BoxConstraints(maxWidth: 600);
-
-/// [kMouseControlDistance] indicates the distance that self-side move to get control of mouse.
 const kMouseControlDistance = 12;
-
-/// [kMouseControlTimeoutMSec] indicates the timeout (in milliseconds) that self-side can get control of mouse.
 const kMouseControlTimeoutMSec = 1000;
 
-/// [kRemoteViewStyleOriginal] Show remote image without scaling.
 const kRemoteViewStyleOriginal = 'original';
-
-/// [kRemoteViewStyleAdaptive] Show remote image scaling by ratio factor.
 const kRemoteViewStyleAdaptive = 'adaptive';
-
-/// [kRemoteViewStyleCustom] Show remote image at a user-defined scale percent.
 const kRemoteViewStyleCustom = 'custom';
 
-/// [kRemoteScrollStyleAuto] Scroll image auto by position.
 const kRemoteScrollStyleAuto = 'scrollauto';
-
-/// [kRemoteScrollStyleBar] Scroll image with scroll bar.
 const kRemoteScrollStyleBar = 'scrollbar';
-
-/// [kRemoteScrollStyleEdge] Scroll image auto at edges.
 const kRemoteScrollStyleEdge = 'scrolledge';
 
-/// [kScrollModeDefault] Mouse or touchpad, the default scroll mode.
 const kScrollModeDefault = 'default';
-
-/// [kScrollModeReverse] Mouse or touchpad, the reverse scroll mode.
 const kScrollModeReverse = 'reverse';
 
-/// [kRemoteImageQualityBest] Best image quality.
 const kRemoteImageQualityBest = 'best';
-
-/// [kRemoteImageQualityBalanced] Balanced image quality, mid performance.
 const kRemoteImageQualityBalanced = 'balanced';
-
-/// [kRemoteImageQualityLow] Low image quality, better performance.
 const kRemoteImageQualityLow = 'low';
-
-/// [kRemoteImageQualityCustom] Custom image quality.
 const kRemoteImageQualityCustom = 'custom';
 
 const kIgnoreDpi = true;
@@ -457,24 +419,19 @@ const Set<PointerDeviceKind> kTouchBasedDeviceKinds = {
   PointerDeviceKind.invertedStylus,
 };
 
-// Scale custom related constants
-const String kCustomScalePercentKey =
-    'custom_scale_percent'; // Flutter option key for storing custom scale percent (integer 5-1000)
+const String kCustomScalePercentKey = 'custom_scale_percent';
 const int kScaleCustomMinPercent = 5;
-const int kScaleCustomPivotPercent = 100; // 100% should be at 1/3 of track
+const int kScaleCustomPivotPercent = 100;
 const int kScaleCustomMaxPercent = 1000;
-const double kScaleCustomPivotPos = 1.0 / 3.0; // first 1/3 → up to 100%
-const double kScaleCustomDetentEpsilon =
-    0.006; // snap range around pivot (~0.6%)
+const double kScaleCustomPivotPos = 1.0 / 3.0;
+const double kScaleCustomDetentEpsilon = 0.006;
 const Duration kDebounceCustomScaleDuration = Duration(milliseconds: 300);
 
 // ================================ mobile ================================
 
-// Magic numbers, maybe need to avoid it or use a better way to get them.
 const kMobileDelaySoftKeyboard = Duration(milliseconds: 30);
 const kMobileDelaySoftKeyboardFocus = Duration(milliseconds: 30);
 
-/// Android constants
 const kActionApplicationDetailsSettings =
     "android.settings.APPLICATION_DETAILS_SETTINGS";
 const kActionAccessibilitySettings = "android.settings.ACCESSIBILITY_SETTINGS";
@@ -485,7 +442,6 @@ const kRequestIgnoreBatteryOptimizations =
 const kSystemAlertWindow = "android.permission.SYSTEM_ALERT_WINDOW";
 const kAndroid13Notification = "android.permission.POST_NOTIFICATIONS";
 
-/// Android channel invoke type key
 class AndroidChannel {
   static final kStartAction = "start_action";
   static final kGetStartOnBootOpt = "get_start_on_boot_opt";
@@ -499,8 +455,6 @@ class AndroidChannel {
   static final kExportFiles = "export_files";
 }
 
-/// flutter/packages/flutter/lib/src/services/keyboard_key.dart -> _keyLabels
-/// see [LogicalKeyboardKey.keyLabel]
 const Map<int, String> logicalKeyMap = <int, String>{
   0x00000000020: 'VK_SPACE',
   0x00000000022: 'VK_QUOTE',
@@ -518,7 +472,7 @@ const Map<int, String> logicalKeyMap = <int, String>{
   0x00000000038: 'VK_8',
   0x00000000039: 'VK_9',
   0x0000000003b: 'VK_SEMICOLON',
-  0x0000000003d: 'VK_PLUS', // it is =
+  0x0000000003d: 'VK_PLUS',
   0x0000000005b: 'VK_LBRACKET',
   0x0000000005c: 'VK_BACKSLASH',
   0x0000000005d: 'VK_RBRACKET',
@@ -618,8 +572,6 @@ const Map<int, String> logicalKeyMap = <int, String>{
   0x00200000239: 'VK_NUMPAD9',
 };
 
-/// flutter/packages/flutter/lib/src/services/keyboard_key.dart -> _debugName
-/// see [PhysicalKeyboardKey.debugName] -> _debugName
 const Map<int, String> physicalKeyMap = <int, String>{
   0x00010082: 'VK_SLEEP',
   0x00070004: 'VK_A',
@@ -664,7 +616,7 @@ const Map<int, String> physicalKeyMap = <int, String>{
   0x0007002b: 'VK_TAB',
   0x0007002c: 'VK_SPACE',
   0x0007002d: 'VK_MINUS',
-  0x0007002e: 'VK_PLUS', // it is =
+  0x0007002e: 'VK_PLUS',
   0x0007002f: 'VK_LBRACKET',
   0x00070030: 'VK_RBRACKET',
   0x00070033: 'VK_SEMICOLON',
@@ -686,20 +638,20 @@ const Map<int, String> physicalKeyMap = <int, String>{
   0x00070045: 'VK_F12',
   0x00070049: 'VK_INSERT',
   0x0007004a: 'VK_HOME',
-  0x0007004b: 'VK_PRIOR', // Page Up
+  0x0007004b: 'VK_PRIOR',
   0x0007004c: 'VK_DELETE',
   0x0007004d: 'VK_END',
-  0x0007004e: 'VK_NEXT', // Page Down
+  0x0007004e: 'VK_NEXT',
   0x0007004f: 'VK_RIGHT',
   0x00070050: 'VK_LEFT',
   0x00070051: 'VK_DOWN',
   0x00070052: 'VK_UP',
-  0x00070053: 'Num Lock', // TODO rust not impl
-  0x00070054: 'VK_DIVIDE', // numpad
+  0x00070053: 'Num Lock',
+  0x00070054: 'VK_DIVIDE',
   0x00070055: 'VK_MULTIPLY',
   0x00070056: 'VK_SUBTRACT',
   0x00070057: 'VK_ADD',
-  0x00070058: 'VK_ENTER', // num enter
+  0x00070058: 'VK_ENTER',
   0x00070059: 'VK_NUMPAD1',
   0x0007005a: 'VK_NUMPAD2',
   0x0007005b: 'VK_NUMPAD3',
@@ -729,9 +681,8 @@ const Map<int, String> physicalKeyMap = <int, String>{
   0x000c0208: 'VK_PRINT',
 };
 
-/// The windows targets in the publish time order.
 enum WindowsTarget {
-  naw, // not a windows target
+  naw,
   xp,
   vista,
   w7,
@@ -741,7 +692,6 @@ enum WindowsTarget {
   w11
 }
 
-/// A convenient method to transform a build number to the corresponding windows version.
 extension WindowsTargetExt on int {
   WindowsTarget get windowsVersion => getWindowsTarget(this);
 }
