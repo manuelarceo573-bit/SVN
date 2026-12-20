@@ -30,21 +30,21 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   HINSTANCE hInstance = LoadLibraryA("librustdesk.dll");
   if (!hInstance)
   {
-    std::cout << "Failed to load librustdesk.dll." << std::endl;
+    std::cout << "Failed to load core library." << std::endl;
     return EXIT_FAILURE;
   }
   FUNC_RUSTDESK_CORE_MAIN rustdesk_core_main =
       (FUNC_RUSTDESK_CORE_MAIN)GetProcAddress(hInstance, "rustdesk_core_main_args");
   if (!rustdesk_core_main)
   {
-    std::cout << "Failed to get rustdesk_core_main." << std::endl;
+    std::cout << "Failed to get core entry point." << std::endl;
     return EXIT_FAILURE;
   }
   FUNC_RUSTDESK_FREE_ARGS free_c_args =
       (FUNC_RUSTDESK_FREE_ARGS)GetProcAddress(hInstance, "free_c_args");
   if (!free_c_args)
   {
-    std::cout << "Failed to get free_c_args." << std::endl;
+    std::cout << "Failed to get memory release entry point." << std::endl;
     return EXIT_FAILURE;
   }
   std::vector<std::string> command_line_arguments =
@@ -62,7 +62,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     for (const auto& argument : command_line_arguments) {
       args_str += (argument + " ");
     }
-    // std::cout << "RustDesk [" << args_str << "], core returns false, exiting without launching Flutter app." << std::endl;
     return EXIT_SUCCESS;
   }
   std::vector<std::string> rust_args(c_args, c_args + args_len);
@@ -72,10 +71,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   bool is_disable_installation =
       rustdesk_is_disable_installation && rustdesk_is_disable_installation() != 0;
   const auto installParam = std::string("--install");
-  // Flutter reads the original process command line, not only rust_args, so
-  // remove the `--install` injected by the portable wrapper here as well. This
-  // also lets `no-install.exe` continue as a portable app when installation is
-  // disabled. See: https://github.com/rustdesk/rustdesk-server-pro/issues/991#issuecomment-4978376890
   if (is_disable_installation) {
     command_line_arguments.erase(
         std::remove(command_line_arguments.begin(),
@@ -84,20 +79,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
         command_line_arguments.end());
   }
 
-  std::wstring app_name = L"RustDesk";
-  FUNC_RUSTDESK_GET_APP_NAME get_rustdesk_app_name = (FUNC_RUSTDESK_GET_APP_NAME)GetProcAddress(hInstance, "get_rustdesk_app_name");
-  if (get_rustdesk_app_name) {
-    wchar_t app_name_buffer[512] = {0};
-    if (get_rustdesk_app_name(app_name_buffer, 512) == 0) {
-      app_name = std::wstring(app_name_buffer);
-    }
-  }
+  // Forzar marca visible SVNET DESKTOP independientemente de lo que devuelva la DLL
+  std::wstring app_name = L"SVNET DESKTOP";
 
   // Uri links dispatch
   HWND hwnd = ::FindWindowW(getWindowClassName(), app_name.c_str());
   if (hwnd != NULL) {
-    // Allow multiple flutter instances when being executed by parameters
-    // contained in whitelists.
     bool allow_multiple_instances = false;
     for (auto& whitelist_param : parameters_white_list) {
       allow_multiple_instances =
@@ -108,19 +95,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
     if (!allow_multiple_instances) {
       if (!command_line_arguments.empty()) {
-        // The process launched by the browser owns the foreground permission.
-        // Transfer it to the existing RustDesk process before dispatching the
-        // URI so that it can bring an existing session to the foreground.
         DWORD pid = 0;
         ::GetWindowThreadProcessId(hwnd, &pid);
         if (pid != 0) {
           ::AllowSetForegroundWindow(pid);
         }
-        // Dispatch command line arguments
         DispatchToUniLinksDesktop(hwnd);
       } else {
-        // Not called with arguments, or just open the app shortcut on desktop.
-        // So we just show the main window instead.
         ::ShowWindow(hwnd, SW_NORMAL);
         ::SetForegroundWindow(hwnd);
       }
@@ -128,19 +109,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
   }
 
-  // Attach to console when present (e.g., 'flutter run') or create a
-  // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent())
   {
     CreateAndAttachConsole();
   }
 
-  // Initialize COM, so that it is available for use in the library and/or
-  // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
-  // connection manager hide icon from taskbar
   bool is_cm_page = false;
   auto cmParam = std::string("--cm");
   if (!command_line_arguments.empty() && command_line_arguments.front().compare(0, cmParam.size(), cmParam.c_str()) == 0) {
@@ -156,26 +132,23 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
 
-  // Get primary monitor's work area.
   Win32Window::Point workarea_origin(0, 0);
   Win32Window::Size workarea_size(0, 0);
 
   Win32Desktop::GetWorkArea(workarea_origin, workarea_size);
 
-  // Compute window bounds for default main window position: (10, 10) x(800, 600)
   Win32Window::Point relative_origin(10, 10);
 
   Win32Window::Point origin(workarea_origin.x + relative_origin.x, workarea_origin.y + relative_origin.y);
   Win32Window::Size size(800u, 600u);
 
-  // Fit the window to the monitor's work area.
   Win32Desktop::FitToWorkArea(origin, size);
 
   std::wstring window_title;
   if (is_cm_page) {
-    window_title = app_name + L" - Connection Manager";
+    window_title = app_name + L" - Administrador de Conexiones";
   } else if (is_install_page) {
-    window_title = app_name + L" - Install";
+    window_title = app_name + L" - Instalacion";
   } else {
     window_title = app_name;
   }
